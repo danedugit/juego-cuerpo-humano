@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Juego del Cuerpo Humano — Músculos y Huesos</title>
+<style>
+:root{
+  --azul:#1976d2; --azul-osc:#0d47a1; --azul-claro:#e3f2fd;
+  --naranja:#ff6b35; --verde:#4caf50; --rojo:#f44336;
+  --crema:#f5e6c8; --tinta:#3a3a3a; --gris:#bdbdbd; --gris-claro:#eeeeee;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%; font-family:'Segoe UI', system-ui, -apple-system, sans-serif; color:var(--tinta); background:#fafafa;}
+body{display:flex; flex-direction:column; min-height:100vh;}
+header{background:var(--azul); color:white; padding:.7rem 1rem; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 4px rgba(0,0,0,.2); flex-wrap:wrap; gap:.5rem;}
+header h1{font-size:1.15rem; font-weight:500;}
+header nav button{background:transparent; color:white; border:1px solid white; padding:.4rem .8rem; border-radius:4px; cursor:pointer; font-size:.9rem; margin-left:.4rem;}
+@media (hover: hover){
+  header nav button:hover{background:rgba(255,255,255,.2);}
+}
+main{flex:1; padding:1rem; overflow:auto;}
+.screen{display:none; max-width:1200px; margin:0 auto;}
+.screen.active{display:block;}
+
+.card{background:white; border-radius:8px; padding:1rem 1.2rem; box-shadow:0 1px 3px rgba(0,0,0,.1); margin-bottom:.9rem;}
+.card h2{color:var(--azul-osc); margin-bottom:.7rem; font-size:1.05rem;}
+.opciones{display:flex; gap:.5rem; flex-wrap:wrap;}
+button{-webkit-appearance:none; appearance:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; font-family:inherit;}
+.opciones button{padding:.7rem 1rem; border:2px solid var(--azul); background:white; color:var(--azul); border-radius:6px; cursor:pointer; font-size:.95rem; min-height:44px; font-weight:500; transition:background-color .15s, color .15s, border-color .15s;}
+.opciones button.seleccionada{background:var(--azul) !important; color:white !important; border-color:var(--azul-osc) !important; box-shadow:0 0 0 2px rgba(13,71,161,.25);}
+.botonera{display:flex; gap:.7rem; justify-content:center; flex-wrap:wrap; margin-top:1rem;}
+.botonera button{padding:.7rem 1.2rem; border:2px solid var(--azul); background:white; color:var(--azul); border-radius:6px; cursor:pointer; font-size:1rem; min-height:44px; font-weight:500;}
+.botonera button.principal{background:var(--azul); color:white;}
+.botonera button.principal:disabled{background:var(--gris) !important; border-color:var(--gris) !important; color:white !important; cursor:not-allowed; box-shadow:none;}
+@media (hover: hover){
+  .opciones button:hover{background:var(--azul-claro);}
+  .botonera button:hover{background:var(--azul-claro);}
+  .botonera button.principal:hover{background:var(--azul-osc);}
+}
+input[type=text]{padding:.7rem; font-size:1rem; border:2px solid var(--gris); border-radius:6px; width:100%; max-width:340px;}
+
+.game-header{display:flex; justify-content:space-between; align-items:center; background:white; padding:.6rem 1rem; border-radius:8px; margin-bottom:.7rem; box-shadow:0 1px 3px rgba(0,0,0,.1); flex-wrap:wrap; gap:.5rem;}
+.cronometro{font-family:'Courier New', monospace; font-size:1.6rem; font-weight:bold; color:var(--azul-osc); min-width:140px; text-align:center;}
+.cronometro.oculto{visibility:hidden;}
+.progreso{font-size:1rem; color:var(--tinta); font-weight:500;}
+#btn-abandonar{border:1px solid var(--rojo); background:white; color:var(--rojo); padding:.4rem .8rem; border-radius:4px; cursor:pointer; min-height:36px;}
+@media (hover: hover){
+  #btn-abandonar:hover{background:#ffebee;}
+}
+
+.prompt{background:white; padding:.8rem; border-radius:8px; margin-bottom:.7rem; box-shadow:0 1px 3px rgba(0,0,0,.1); text-align:center;}
+.prompt .instruccion{font-size:.9rem; color:#666; margin-bottom:.2rem;}
+.prompt .nombre-actual{font-size:1.7rem; font-weight:bold; color:var(--naranja);}
+.prompt .feedback{font-size:1rem; margin-top:.3rem; min-height:1.2em;}
+.feedback.acierto{color:var(--verde); font-weight:bold;}
+.feedback.fallo{color:var(--rojo); font-weight:bold;}
+
+.svg-wrap{background:white; border-radius:8px; padding:.4rem; box-shadow:0 1px 3px rgba(0,0,0,.1);}
+.svg-wrap svg{width:100%; height:auto; display:block; max-height:70vh;}
+
+.opciones-respuesta{display:grid; grid-template-columns:repeat(2, 1fr); gap:.5rem; margin-bottom:.7rem;}
+.opciones-respuesta:empty{display:none;}
+.opciones-respuesta button{padding:.9rem .6rem; background:white; border:2px solid var(--azul); color:var(--azul); border-radius:8px; font-size:.95rem; cursor:pointer; min-height:54px; font-weight:500; line-height:1.2;}
+.opciones-respuesta button.correcta{background:var(--verde) !important; color:white !important; border-color:var(--verde) !important;}
+.opciones-respuesta button.incorrecta{background:var(--rojo) !important; color:white !important; border-color:var(--rojo) !important;}
+.opciones-respuesta button.seleccionada{background:var(--naranja) !important; color:white !important; border-color:var(--naranja) !important;}
+@media (hover: hover){
+  .opciones-respuesta button:hover{background:var(--azul-claro);}
+}
+.opciones-respuesta button:disabled{cursor:not-allowed;}
+@media (min-width: 760px){.opciones-respuesta{grid-template-columns:repeat(4, 1fr);}}
+
+.opciones-respuesta.lista-explorar{
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr));
+  gap:.35rem; max-height:30vh; overflow-y:auto;
+  padding:.5rem; background:#f5f5f5; border-radius:8px;
+}
+.opciones-respuesta.lista-explorar button{
+  padding:.45rem .6rem; font-size:.9rem; min-height:38px; text-align:left;
+}
+
+.silueta{fill:#f1e0bf; stroke:#a08560; stroke-width:1.4; pointer-events:none;}
+.linea-aux{fill:none; stroke:#a08560; stroke-width:.9; pointer-events:none;}
+.parte{fill:#d4b078; stroke:#7a6038; stroke-width:.6; cursor:pointer; transition:fill .2s, opacity .2s;}
+@media (hover: hover){
+  .parte:hover{fill:#f2cf8e;}
+}
+.parte.iluminada{fill:#ff6b35; stroke:#a83a00; stroke-width:1.4;}
+.parte.correcta{fill:#4caf50; stroke:#1b5e20; stroke-width:1.4;}
+.parte.incorrecta{fill:#f44336; stroke:#7f0000; stroke-width:1.4;}
+.parte.deshabilitada{pointer-events:none;}
+.parte.fuera-region{opacity:.22; pointer-events:none;}
+.parte.linea{fill:none !important; stroke:#7a6038; stroke-width:5; stroke-linecap:round; transition:stroke .2s, stroke-width .2s;}
+@media (hover: hover){
+  .parte.linea:hover{stroke:#c9a070;}
+}
+.parte.linea.iluminada{stroke:#ff6b35 !important; stroke-width:7;}
+.parte.linea.correcta{stroke:#4caf50 !important; stroke-width:7;}
+.parte.linea.incorrecta{stroke:#f44336 !important; stroke-width:7;}
+.etiqueta-vista{fill:#5a4a30; font-size:18px; font-weight:bold; pointer-events:none; font-family:'Segoe UI', sans-serif;}
+
+.resultado{text-align:center; padding:1.5rem 1rem;}
+.resultado h2{font-size:1.4rem; color:var(--azul-osc); margin-bottom:.8rem;}
+.resultado .tiempo{font-family:'Courier New', monospace; font-size:2.8rem; color:var(--naranja); font-weight:bold; margin:.5rem 0;}
+.resultado .stats{font-size:1.1rem; margin-bottom:1rem; color:#444;}
+
+table{width:100%; border-collapse:collapse; background:white; border-radius:8px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.1); font-size:.9rem;}
+th{background:var(--azul); color:white; padding:.6rem .5rem; text-align:left; font-weight:500;}
+td{padding:.5rem; border-bottom:1px solid #eee;}
+tr:nth-child(even) td{background:#fafafa;}
+.posicion-1 td:first-child{font-weight:bold; color:#f9a825;}
+.posicion-2 td:first-child{font-weight:bold; color:#90a4ae;}
+.posicion-3 td:first-child{font-weight:bold; color:#bf8970;}
+.tabla-wrap{overflow-x:auto; margin-bottom:1rem;}
+.filtros{display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.8rem;}
+.filtros select{padding:.5rem; font-size:.95rem; border:2px solid var(--gris); border-radius:6px; background:white; min-height:40px;}
+
+.vacio{text-align:center; padding:2rem; color:#999; font-style:italic;}
+.aviso{background:#fff3cd; border:1px solid #ffeaa7; color:#856404; padding:.7rem; border-radius:6px; margin:.5rem 0; font-size:.92rem;}
+
+@media (max-width: 600px){
+  header h1{font-size:1rem;}
+  .cronometro{font-size:1.4rem;}
+  .prompt .nombre-actual{font-size:1.4rem;}
+  .resultado .tiempo{font-size:2.2rem;}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🦴💪 Juego del Cuerpo Humano</h1>
+  <nav>
+    <button data-ir="menu">Menú</button>
+    <button data-ir="ranking">Ranking</button>
+  </nav>
+</header>
+<main>
+  <section id="screen-menu" class="screen active">
+    <div class="card">
+      <h2>1. Tu nombre</h2>
+      <input type="text" id="input-jugador" placeholder="Escribe tu nombre" maxlength="20" autocomplete="off">
+    </div>
+    <div class="card">
+      <h2>2. ¿Qué quieres aprender?</h2>
+      <div class="opciones" id="opc-sistema">
+        <button data-valor="musculos">💪 Sistema muscular</button>
+        <button data-valor="huesos">🦴 Sistema óseo</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>3. Modo de juego</h2>
+      <div class="opciones" id="opc-modo">
+        <button data-valor="explorar">🔎 Explorar libremente (aprender)</button>
+        <button data-valor="nombre-clic">📝 Veo el nombre → lo señalo</button>
+        <button data-valor="iluminado-nombre">💡 Veo la zona iluminada → elijo el nombre</button>
+        <button data-valor="practica">🎓 Práctica sin cronómetro</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>4. ¿Qué parte del cuerpo?</h2>
+      <div class="opciones" id="opc-cantidad">
+        <button data-valor="cabeza">😀 Cabeza</button>
+        <button data-valor="tronco">👕 Tronco</button>
+        <button data-valor="piernas">🦵 Piernas</button>
+        <button data-valor="all">🧍 Todo el cuerpo</button>
+      </div>
+    </div>
+    <div class="botonera">
+      <button class="principal" id="btn-empezar" disabled>▶ Empezar partida</button>
+    </div>
+  </section>
+
+  <section id="screen-game" class="screen">
+    <div class="game-header">
+      <div class="progreso" id="progreso">0 / 0</div>
+      <div class="cronometro" id="cronometro">00:00.00</div>
+      <button id="btn-abandonar">✕ Abandonar</button>
+    </div>
+    <div class="prompt">
+      <div class="instruccion" id="instruccion"></div>
+      <div class="nombre-actual" id="nombre-actual"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="opciones-respuesta" id="opciones-respuesta"></div>
+    <div class="svg-wrap" id="svg-wrap"></div>
+  </section>
+
+  <section id="screen-end" class="screen">
+    <div class="card resultado">
+      <h2 id="titulo-fin">¡Has terminado!</h2>
+      <div class="tiempo" id="tiempo-final"></div>
+      <div class="stats" id="stats-final"></div>
+      <div class="botonera">
+        <button class="principal" id="btn-guardar-ranking">💾 Guardar en ranking</button>
+        <button id="btn-otra-vez">🔄 Otra vez</button>
+        <button id="btn-volver-menu">🏠 Volver al menú</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-ranking" class="screen">
+    <div class="card">
+      <h2>🏆 Ranking de mejores tiempos</h2>
+      <div class="filtros">
+        <select id="filtro-sistema">
+          <option value="todos">Todos los sistemas</option>
+          <option value="musculos">💪 Músculos</option>
+          <option value="huesos">🦴 Huesos</option>
+        </select>
+        <select id="filtro-modo">
+          <option value="todos">Todos los modos</option>
+          <option value="nombre-clic">📝 Nombre → señalar</option>
+          <option value="iluminado-nombre">💡 Iluminado → nombre</option>
+        </select>
+        <select id="filtro-cantidad">
+          <option value="todos">Cualquier parte</option>
+          <option value="cabeza">Cabeza</option>
+          <option value="tronco">Tronco</option>
+          <option value="piernas">Piernas</option>
+          <option value="all">Todo el cuerpo</option>
+        </select>
+      </div>
+      <div class="tabla-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Jugador</th><th>Sistema</th><th>Modo</th><th>Zona</th><th>Tiempo</th><th>Aciertos</th><th>Fecha</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-ranking"></tbody>
+        </table>
+      </div>
+      <div class="botonera">
+        <button id="btn-exportar">⬇ Exportar JSON</button>
+        <button id="btn-importar">⬆ Importar JSON</button>
+        <input type="file" id="file-importar" accept="application/json,.json" style="display:none;">
+        <button id="btn-borrar-ranking" style="border-color:var(--rojo); color:var(--rojo);">🗑 Borrar todo</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============== SVG: SISTEMA MUSCULAR ============== -->
+<template id="tpl-musculos">
+<svg viewBox="0 0 820 1000" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+  <text x="200" y="25" text-anchor="middle" class="etiqueta-vista">Vista frontal</text>
+  <text x="610" y="25" text-anchor="middle" class="etiqueta-vista">Vista posterior</text>
+
+  <!-- ===== VISTA FRONTAL (silueta y músculos) centrada en x=200 ===== -->
+  <g class="silueta">
+    <!-- Cabeza -->
+    <ellipse cx="200" cy="105" rx="55" ry="68"/>
+    <!-- Cuello -->
+    <path d="M178,158 L222,158 L228,188 L172,188 Z"/>
+    <!-- Tronco -->
+    <path d="M118,190 Q105,200 110,250 L135,400 Q140,440 138,475 L262,475 Q260,440 265,400 L290,250 Q295,200 282,190 Z"/>
+    <!-- Brazo izq (nuestra izquierda) -->
+    <path d="M118,190 Q90,205 80,260 L75,355 Q72,370 78,400 L85,470 Q88,488 95,498 L115,496 L112,478 L107,460 L108,400 L120,340 L132,265 Z"/>
+    <!-- Brazo der -->
+    <path d="M282,190 Q310,205 320,260 L325,355 Q328,370 322,400 L315,470 Q312,488 305,498 L285,496 L288,478 L293,460 L292,400 L280,340 L268,265 Z"/>
+    <!-- Mano izq -->
+    <path d="M78,490 Q70,510 75,530 L100,540 Q115,535 117,520 L115,498 Z"/>
+    <!-- Mano der -->
+    <path d="M322,490 Q330,510 325,530 L300,540 Q285,535 283,520 L285,498 Z"/>
+    <!-- Pelvis -->
+    <path d="M138,475 L262,475 Q272,490 270,520 L130,520 Q128,490 138,475 Z"/>
+    <!-- Pierna izq -->
+    <path d="M130,520 L198,520 L195,720 L185,920 L160,930 L150,920 L148,720 Z"/>
+    <!-- Pierna der -->
+    <path d="M270,520 L202,520 L205,720 L215,920 L240,930 L250,920 L252,720 Z"/>
+    <!-- Pie izq -->
+    <path d="M148,920 L185,920 L188,948 L155,960 L138,948 Z"/>
+    <!-- Pie der -->
+    <path d="M252,920 L215,920 L212,948 L245,960 L262,948 Z"/>
+  </g>
+
+  <!-- Detalles faciales (no clicables) -->
+  <g class="linea-aux">
+    <ellipse cx="183" cy="105" rx="6" ry="4" fill="none"/>
+    <ellipse cx="217" cy="105" rx="6" ry="4" fill="none"/>
+    <path d="M195,138 Q200,142 205,138"/>
+  </g>
+
+  <!-- ===== MÚSCULOS FRONTAL ===== -->
+  <!-- Frontal (frente) -->
+  <ellipse class="parte" data-id="m_frontal" cx="200" cy="78" rx="32" ry="14"/>
+  <!-- Orbicular párpados (ambos ojos) -->
+  <g data-id="m_orbicular_parpados">
+    <ellipse class="parte" data-id="m_orbicular_parpados" cx="183" cy="105" rx="11" ry="7"/>
+    <ellipse class="parte" data-id="m_orbicular_parpados" cx="217" cy="105" rx="11" ry="7"/>
+  </g>
+  <!-- Orbicular labios -->
+  <ellipse class="parte" data-id="m_orbicular_labios" cx="200" cy="140" rx="15" ry="7"/>
+  <!-- Temporal (lados de la cabeza, encima de las orejas) -->
+  <g data-id="m_temporal">
+    <ellipse class="parte" data-id="m_temporal" cx="156" cy="95" rx="9" ry="16"/>
+    <ellipse class="parte" data-id="m_temporal" cx="244" cy="95" rx="9" ry="16"/>
+  </g>
+  <!-- Masetero (mandíbula) -->
+  <g data-id="m_masetero">
+    <path class="parte" data-id="m_masetero" d="M168,128 L178,128 L182,152 L165,150 Z"/>
+    <path class="parte" data-id="m_masetero" d="M232,128 L222,128 L218,152 L235,150 Z"/>
+  </g>
+  <!-- Esternocleidomastoideo (cuello, dos diagonales) -->
+  <g data-id="m_esternocleidomastoideo">
+    <path class="parte" data-id="m_esternocleidomastoideo" d="M176,160 L186,158 L195,188 L185,190 Z"/>
+    <path class="parte" data-id="m_esternocleidomastoideo" d="M224,160 L214,158 L205,188 L215,190 Z"/>
+  </g>
+  <!-- Pectoral (dos pechos) -->
+  <g data-id="m_pectoral">
+    <path class="parte" data-id="m_pectoral" d="M198,200 Q145,205 130,235 Q128,275 155,285 Q195,283 198,260 Z"/>
+    <path class="parte" data-id="m_pectoral" d="M202,200 Q255,205 270,235 Q272,275 245,285 Q205,283 202,260 Z"/>
+  </g>
+  <!-- Deltoides (hombros) -->
+  <g data-id="m_deltoides">
+    <path class="parte" data-id="m_deltoides" d="M118,195 Q95,205 90,250 Q92,270 110,265 Q125,250 130,225 Q130,210 125,200 Z"/>
+    <path class="parte" data-id="m_deltoides" d="M282,195 Q305,205 310,250 Q308,270 290,265 Q275,250 270,225 Q270,210 275,200 Z"/>
+  </g>
+  <!-- Bíceps -->
+  <g data-id="m_biceps">
+    <ellipse class="parte" data-id="m_biceps" cx="105" cy="305" rx="20" ry="42"/>
+    <ellipse class="parte" data-id="m_biceps" cx="295" cy="305" rx="20" ry="42"/>
+  </g>
+  <!-- Serrato (líneas zigzag en los lados de las costillas) -->
+  <g data-id="m_serrato">
+    <path class="parte" data-id="m_serrato" d="M138,295 L148,300 L138,310 L150,315 L140,325 L152,330 L142,340 L154,345 L144,355"/>
+    <path class="parte" data-id="m_serrato" d="M262,295 L252,300 L262,310 L250,315 L260,325 L248,330 L258,340 L246,345 L256,355"/>
+  </g>
+  <!-- Oblicuo abdominal (lados de la barriga) -->
+  <g data-id="m_oblicuo_abdominal">
+    <path class="parte" data-id="m_oblicuo_abdominal" d="M150,360 Q142,395 148,440 L172,440 L170,360 Z"/>
+    <path class="parte" data-id="m_oblicuo_abdominal" d="M250,360 Q258,395 252,440 L228,440 L230,360 Z"/>
+  </g>
+  <!-- Recto abdominal (centro, 6-pack) -->
+  <g data-id="m_recto_abdominal">
+    <rect class="parte" data-id="m_recto_abdominal" x="178" y="280" width="44" height="38" rx="6"/>
+    <rect class="parte" data-id="m_recto_abdominal" x="178" y="322" width="44" height="38" rx="4"/>
+    <rect class="parte" data-id="m_recto_abdominal" x="178" y="364" width="44" height="38" rx="4"/>
+    <rect class="parte" data-id="m_recto_abdominal" x="178" y="406" width="44" height="42" rx="6"/>
+  </g>
+  <!-- Flexores de los dedos (antebrazo) -->
+  <g data-id="m_flexores_dedos">
+    <ellipse class="parte" data-id="m_flexores_dedos" cx="92" cy="425" rx="17" ry="42"/>
+    <ellipse class="parte" data-id="m_flexores_dedos" cx="308" cy="425" rx="17" ry="42"/>
+  </g>
+  <!-- Aductor (parte interna del muslo) -->
+  <g data-id="m_aductor">
+    <path class="parte" data-id="m_aductor" d="M180,520 Q175,580 188,640 L198,640 L196,520 Z"/>
+    <path class="parte" data-id="m_aductor" d="M220,520 Q225,580 212,640 L202,640 L204,520 Z"/>
+  </g>
+  <!-- Cuádriceps (muslo frontal) -->
+  <g data-id="m_cuadriceps">
+    <ellipse class="parte" data-id="m_cuadriceps" cx="168" cy="610" rx="24" ry="78"/>
+    <ellipse class="parte" data-id="m_cuadriceps" cx="232" cy="610" rx="24" ry="78"/>
+  </g>
+  <!-- Sartorio (banda diagonal en el muslo) -->
+  <g data-id="m_sartorio">
+    <path class="parte" data-id="m_sartorio" d="M192,525 L200,525 L165,710 L155,710 Z"/>
+    <path class="parte" data-id="m_sartorio" d="M208,525 L200,525 L235,710 L245,710 Z"/>
+  </g>
+  <!-- Tibial anterior (espinilla) -->
+  <g data-id="m_tibial_anterior">
+    <ellipse class="parte" data-id="m_tibial_anterior" cx="172" cy="820" rx="13" ry="60"/>
+    <ellipse class="parte" data-id="m_tibial_anterior" cx="228" cy="820" rx="13" ry="60"/>
+  </g>
+
+  <!-- ===== VISTA POSTERIOR (silueta) centrada en x=610 ===== -->
+  <g class="silueta">
+    <ellipse cx="610" cy="105" rx="55" ry="68"/>
+    <path d="M588,158 L632,158 L638,188 L582,188 Z"/>
+    <path d="M528,190 Q515,200 520,250 L545,400 Q550,440 548,475 L672,475 Q670,440 675,400 L700,250 Q705,200 692,190 Z"/>
+    <path d="M528,190 Q500,205 490,260 L485,355 Q482,370 488,400 L495,470 Q498,488 505,498 L525,496 L522,478 L517,460 L518,400 L530,340 L542,265 Z"/>
+    <path d="M692,190 Q720,205 730,260 L735,355 Q738,370 732,400 L725,470 Q722,488 715,498 L695,496 L698,478 L703,460 L702,400 L690,340 L678,265 Z"/>
+    <path d="M488,490 Q480,510 485,530 L510,540 Q525,535 527,520 L525,498 Z"/>
+    <path d="M732,490 Q740,510 735,530 L710,540 Q695,535 693,520 L695,498 Z"/>
+    <path d="M548,475 L672,475 Q682,490 680,520 L540,520 Q538,490 548,475 Z"/>
+    <path d="M540,520 L608,520 L605,720 L595,920 L570,930 L560,920 L558,720 Z"/>
+    <path d="M680,520 L612,520 L615,720 L625,920 L650,930 L660,920 L662,720 Z"/>
+    <path d="M558,920 L595,920 L598,948 L565,960 L548,948 Z"/>
+    <path d="M662,920 L625,920 L622,948 L655,960 L672,948 Z"/>
+  </g>
+
+  <!-- ===== MÚSCULOS POSTERIOR ===== -->
+  <!-- Trapecio (forma de rombo en la parte alta de la espalda) -->
+  <path class="parte" data-id="m_trapecio" d="M610,188 L568,205 L555,275 L580,300 L610,315 L640,300 L665,275 L652,205 Z"/>
+  <!-- Dorsal (espalda grande) -->
+  <g data-id="m_dorsal">
+    <path class="parte" data-id="m_dorsal" d="M558,300 Q535,330 540,380 L580,395 L595,310 Z"/>
+    <path class="parte" data-id="m_dorsal" d="M662,300 Q685,330 680,380 L640,395 L625,310 Z"/>
+  </g>
+  <!-- Tríceps (parte trasera del brazo superior) -->
+  <g data-id="m_triceps">
+    <ellipse class="parte" data-id="m_triceps" cx="510" cy="305" rx="22" ry="45"/>
+    <ellipse class="parte" data-id="m_triceps" cx="710" cy="305" rx="22" ry="45"/>
+  </g>
+  <!-- Extensores de los dedos (parte trasera del antebrazo) -->
+  <g data-id="m_extensores_dedos">
+    <ellipse class="parte" data-id="m_extensores_dedos" cx="498" cy="425" rx="18" ry="42"/>
+    <ellipse class="parte" data-id="m_extensores_dedos" cx="722" cy="425" rx="18" ry="42"/>
+  </g>
+  <!-- Glúteo (nalgas) -->
+  <g data-id="m_gluteo">
+    <ellipse class="parte" data-id="m_gluteo" cx="580" cy="500" rx="32" ry="30"/>
+    <ellipse class="parte" data-id="m_gluteo" cx="640" cy="500" rx="32" ry="30"/>
+  </g>
+  <!-- Bíceps femoral (parte trasera externa del muslo) -->
+  <g data-id="m_biceps_femoral">
+    <ellipse class="parte" data-id="m_biceps_femoral" cx="563" cy="610" rx="18" ry="70"/>
+    <ellipse class="parte" data-id="m_biceps_femoral" cx="657" cy="610" rx="18" ry="70"/>
+  </g>
+  <!-- Semitendinoso (parte trasera interna del muslo) -->
+  <g data-id="m_semitendinoso">
+    <ellipse class="parte" data-id="m_semitendinoso" cx="595" cy="610" rx="14" ry="70"/>
+    <ellipse class="parte" data-id="m_semitendinoso" cx="625" cy="610" rx="14" ry="70"/>
+  </g>
+  <!-- Gemelo externo -->
+  <g data-id="m_gemelo_externo">
+    <ellipse class="parte" data-id="m_gemelo_externo" cx="568" cy="800" rx="14" ry="55"/>
+    <ellipse class="parte" data-id="m_gemelo_externo" cx="652" cy="800" rx="14" ry="55"/>
+  </g>
+  <!-- Gemelo interno -->
+  <g data-id="m_gemelo_interno">
+    <ellipse class="parte" data-id="m_gemelo_interno" cx="592" cy="800" rx="12" ry="55"/>
+    <ellipse class="parte" data-id="m_gemelo_interno" cx="628" cy="800" rx="12" ry="55"/>
+  </g>
+</svg>
+</template>
+
+<!-- ============== SVG: SISTEMA ÓSEO ============== -->
+<template id="tpl-huesos">
+<svg viewBox="0 0 820 1000" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+  <text x="200" y="25" text-anchor="middle" class="etiqueta-vista">Vista frontal</text>
+  <text x="610" y="25" text-anchor="middle" class="etiqueta-vista">Vista posterior</text>
+
+  <!-- ===== SILUETA FRONTAL (sólo contorno, sin relleno fuerte) ===== -->
+  <g class="silueta" style="fill:#faf3e3;">
+    <ellipse cx="200" cy="105" rx="55" ry="68"/>
+    <path d="M178,158 L222,158 L228,188 L172,188 Z"/>
+    <path d="M118,190 Q105,200 110,250 L135,400 Q140,440 138,475 L262,475 Q260,440 265,400 L290,250 Q295,200 282,190 Z"/>
+    <path d="M118,190 Q90,205 80,260 L75,355 Q72,370 78,400 L85,470 Q88,488 95,498 L115,496 L112,478 L107,460 L108,400 L120,340 L132,265 Z"/>
+    <path d="M282,190 Q310,205 320,260 L325,355 Q328,370 322,400 L315,470 Q312,488 305,498 L285,496 L288,478 L293,460 L292,400 L280,340 L268,265 Z"/>
+    <path d="M78,490 Q70,510 75,530 L100,540 Q115,535 117,520 L115,498 Z"/>
+    <path d="M322,490 Q330,510 325,530 L300,540 Q285,535 283,520 L285,498 Z"/>
+    <path d="M138,475 L262,475 Q272,490 270,520 L130,520 Q128,490 138,475 Z"/>
+    <path d="M130,520 L198,520 L195,720 L185,920 L160,930 L150,920 L148,720 Z"/>
+    <path d="M270,520 L202,520 L205,720 L215,920 L240,930 L250,920 L252,720 Z"/>
+    <path d="M148,920 L185,920 L188,948 L155,960 L138,948 Z"/>
+    <path d="M252,920 L215,920 L212,948 L245,960 L262,948 Z"/>
+  </g>
+
+  <!-- ===== HUESOS FRONTAL ===== -->
+  <!-- Cráneo (contorno general de la cabeza) -->
+  <path class="parte" data-id="h_craneo" d="M200,40 Q258,40 258,108 Q258,138 246,155 L235,158 L228,150 Q220,155 200,155 Q180,155 172,150 L165,158 L154,155 Q142,138 142,108 Q142,40 200,40 Z"/>
+  <!-- Frontal (frente) -->
+  <ellipse class="parte" data-id="h_frontal" cx="200" cy="73" rx="34" ry="20"/>
+  <!-- Parietal (parte superior de la cabeza) - aparece etiquetado pero anatómicamente arriba; lo ponemos como dos zonas a los lados del cráneo -->
+  <g data-id="h_parietal">
+    <path class="parte" data-id="h_parietal" d="M158,55 Q150,80 154,108 L168,108 L170,55 Z"/>
+    <path class="parte" data-id="h_parietal" d="M242,55 Q250,80 246,108 L232,108 L230,55 Z"/>
+  </g>
+  <!-- Temporal (sien) -->
+  <g data-id="h_temporal">
+    <ellipse class="parte" data-id="h_temporal" cx="160" cy="115" rx="9" ry="14"/>
+    <ellipse class="parte" data-id="h_temporal" cx="240" cy="115" rx="9" ry="14"/>
+  </g>
+  <!-- Malar (pómulo) -->
+  <g data-id="h_malar">
+    <ellipse class="parte" data-id="h_malar" cx="178" cy="118" rx="8" ry="8"/>
+    <ellipse class="parte" data-id="h_malar" cx="222" cy="118" rx="8" ry="8"/>
+  </g>
+  <!-- Maxilar superior -->
+  <path class="parte" data-id="h_maxilar_superior" d="M180,130 L220,130 L222,145 L178,145 Z"/>
+  <!-- Maxilar inferior (mandíbula) -->
+  <path class="parte" data-id="h_maxilar_inferior" d="M172,147 L228,147 Q230,165 220,170 L180,170 Q170,165 172,147 Z"/>
+  <!-- Clavícula (dos huesos horizontales) -->
+  <g data-id="h_clavicula">
+    <path class="parte" data-id="h_clavicula" d="M125,193 L195,200 L195,210 L128,205 Z"/>
+    <path class="parte" data-id="h_clavicula" d="M275,193 L205,200 L205,210 L272,205 Z"/>
+  </g>
+  <!-- Columna vertebral (vista frontal: tira central, dibujada primero para que el esternón quede encima) -->
+  <rect class="parte" data-id="h_columna_vertebral" x="196" y="200" width="8" height="240" rx="2"/>
+  <!-- Costillas (parejas curvas) -->
+  <g data-id="h_costillas">
+    <path class="parte linea" data-id="h_costillas" d="M195,225 Q165,228 145,250"/>
+    <path class="parte linea" data-id="h_costillas" d="M205,225 Q235,228 255,250"/>
+    <path class="parte linea" data-id="h_costillas" d="M195,245 Q160,248 140,275"/>
+    <path class="parte linea" data-id="h_costillas" d="M205,245 Q240,248 260,275"/>
+    <path class="parte linea" data-id="h_costillas" d="M195,265 Q158,268 138,300"/>
+    <path class="parte linea" data-id="h_costillas" d="M205,265 Q242,268 262,300"/>
+    <path class="parte linea" data-id="h_costillas" d="M195,288 Q158,290 140,325"/>
+    <path class="parte linea" data-id="h_costillas" d="M205,288 Q242,290 260,325"/>
+    <path class="parte linea" data-id="h_costillas" d="M195,310 Q162,312 148,350"/>
+    <path class="parte linea" data-id="h_costillas" d="M205,310 Q238,312 252,350"/>
+  </g>
+  <!-- Esternón (más ancho y dibujado al final, encima de columna y costillas) -->
+  <rect class="parte" data-id="h_esternon" x="188" y="208" width="24" height="105" rx="5"/>
+  <!-- Carpo (muñeca - cluster pequeño) -->
+  <g data-id="h_carpo">
+    <ellipse class="parte" data-id="h_carpo" cx="92" cy="478" rx="12" ry="8"/>
+    <ellipse class="parte" data-id="h_carpo" cx="308" cy="478" rx="12" ry="8"/>
+  </g>
+  <!-- Metacarpo (palma) -->
+  <g data-id="h_metacarpo">
+    <rect class="parte" data-id="h_metacarpo" x="80" y="492" width="22" height="22" rx="3"/>
+    <rect class="parte" data-id="h_metacarpo" x="298" y="492" width="22" height="22" rx="3"/>
+  </g>
+  <!-- Falanges (dedos de las manos) -->
+  <g data-id="h_falanges_mano">
+    <rect class="parte" data-id="h_falanges_mano" x="78" y="518" width="5" height="20" rx="2"/>
+    <rect class="parte" data-id="h_falanges_mano" x="86" y="518" width="5" height="22" rx="2"/>
+    <rect class="parte" data-id="h_falanges_mano" x="94" y="518" width="5" height="20" rx="2"/>
+    <rect class="parte" data-id="h_falanges_mano" x="102" y="518" width="5" height="18" rx="2"/>
+    <rect class="parte" data-id="h_falanges_mano" x="299" y="518" width="5" height="18" rx="2"/>
+    <rect class="parte" data-id="h_falanges_mano" x="307" y="518" width="5" height="20" rx="2"/>
+    <rect class="parte" data-id="h_falanges_mano" x="315" y="518" width="5" height="22" rx="2"/>
+    <rect class="parte" data-id="h_falanges_mano" x="323" y="518" width="5" height="20" rx="2"/>
+  </g>
+  <!-- Pelvis -->
+  <path class="parte" data-id="h_pelvis" d="M140,455 L260,455 Q275,490 268,525 L235,540 L218,510 L200,512 L182,510 L165,540 L132,525 Q125,490 140,455 Z"/>
+  <!-- Rótula (rodilla) -->
+  <g data-id="h_rotula">
+    <ellipse class="parte" data-id="h_rotula" cx="170" cy="710" rx="11" ry="9"/>
+    <ellipse class="parte" data-id="h_rotula" cx="230" cy="710" rx="11" ry="9"/>
+  </g>
+  <!-- Tarso (tobillo) -->
+  <g data-id="h_tarso">
+    <ellipse class="parte" data-id="h_tarso" cx="170" cy="918" rx="14" ry="10"/>
+    <ellipse class="parte" data-id="h_tarso" cx="230" cy="918" rx="14" ry="10"/>
+  </g>
+  <!-- Metatarso (medio pie) -->
+  <g data-id="h_metatarso">
+    <rect class="parte" data-id="h_metatarso" x="148" y="932" width="35" height="14" rx="3"/>
+    <rect class="parte" data-id="h_metatarso" x="217" y="932" width="35" height="14" rx="3"/>
+  </g>
+  <!-- Falanges (dedos del pie) -->
+  <g data-id="h_falanges_pie">
+    <rect class="parte" data-id="h_falanges_pie" x="142" y="948" width="6" height="11" rx="2"/>
+    <rect class="parte" data-id="h_falanges_pie" x="151" y="950" width="6" height="10" rx="2"/>
+    <rect class="parte" data-id="h_falanges_pie" x="160" y="952" width="6" height="9" rx="2"/>
+    <rect class="parte" data-id="h_falanges_pie" x="169" y="953" width="6" height="9" rx="2"/>
+    <rect class="parte" data-id="h_falanges_pie" x="178" y="953" width="6" height="9" rx="2"/>
+    <rect class="parte" data-id="h_falanges_pie" x="216" y="953" width="6" height="9" rx="2"/>
+    <rect class="parte" data-id="h_falanges_pie" x="225" y="953" width="6" height="9" rx="2"/>
+    <rect class="parte" data-id="h_falanges_pie" x="234" y="952" width="6" height="9" rx="2"/>
+    <rect class="parte" data-id="h_falanges_pie" x="243" y="950" width="6" height="10" rx="2"/>
+    <rect class="parte" data-id="h_falanges_pie" x="252" y="948" width="6" height="11" rx="2"/>
+  </g>
+
+  <!-- ===== SILUETA POSTERIOR ===== -->
+  <g class="silueta" style="fill:#faf3e3;">
+    <ellipse cx="610" cy="105" rx="55" ry="68"/>
+    <path d="M588,158 L632,158 L638,188 L582,188 Z"/>
+    <path d="M528,190 Q515,200 520,250 L545,400 Q550,440 548,475 L672,475 Q670,440 675,400 L700,250 Q705,200 692,190 Z"/>
+    <path d="M528,190 Q500,205 490,260 L485,355 Q482,370 488,400 L495,470 Q498,488 505,498 L525,496 L522,478 L517,460 L518,400 L530,340 L542,265 Z"/>
+    <path d="M692,190 Q720,205 730,260 L735,355 Q738,370 732,400 L725,470 Q722,488 715,498 L695,496 L698,478 L703,460 L702,400 L690,340 L678,265 Z"/>
+    <path d="M488,490 Q480,510 485,530 L510,540 Q525,535 527,520 L525,498 Z"/>
+    <path d="M732,490 Q740,510 735,530 L710,540 Q695,535 693,520 L695,498 Z"/>
+    <path d="M548,475 L672,475 Q682,490 680,520 L540,520 Q538,490 548,475 Z"/>
+    <path d="M540,520 L608,520 L605,720 L595,920 L570,930 L560,920 L558,720 Z"/>
+    <path d="M680,520 L612,520 L615,720 L625,920 L650,930 L660,920 L662,720 Z"/>
+    <path d="M558,920 L595,920 L598,948 L565,960 L548,948 Z"/>
+    <path d="M662,920 L625,920 L622,948 L655,960 L672,948 Z"/>
+  </g>
+
+  <!-- ===== HUESOS POSTERIOR ===== -->
+  <!-- Occipital (parte trasera del cráneo) -->
+  <path class="parte" data-id="h_occipital" d="M568,90 Q568,150 595,155 L625,155 Q652,150 652,90 Q650,55 610,55 Q570,55 568,90 Z"/>
+  <!-- Vértebras cervicales (cuello, 7) -->
+  <g data-id="h_vertebras_cervicales">
+    <rect class="parte" data-id="h_vertebras_cervicales" x="603" y="160" width="14" height="6" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_cervicales" x="603" y="168" width="14" height="6" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_cervicales" x="603" y="176" width="14" height="6" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_cervicales" x="603" y="184" width="14" height="6" rx="2"/>
+  </g>
+  <!-- Vértebras dorsales (parte alta-media de la espalda, 12) -->
+  <g data-id="h_vertebras_dorsales">
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="196" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="205" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="214" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="223" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="232" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="241" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="250" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="259" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="268" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="277" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="286" width="14" height="7" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_dorsales" x="603" y="295" width="14" height="7" rx="2"/>
+  </g>
+  <!-- Vértebras lumbares (5) -->
+  <g data-id="h_vertebras_lumbares">
+    <rect class="parte" data-id="h_vertebras_lumbares" x="601" y="306" width="18" height="8" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_lumbares" x="601" y="317" width="18" height="8" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_lumbares" x="601" y="328" width="18" height="8" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_lumbares" x="601" y="339" width="18" height="8" rx="2"/>
+    <rect class="parte" data-id="h_vertebras_lumbares" x="601" y="350" width="18" height="8" rx="2"/>
+  </g>
+  <!-- Sacro -->
+  <path class="parte" data-id="h_sacro" d="M595,362 L625,362 L622,400 L598,400 Z"/>
+  <!-- Cóxis -->
+  <path class="parte" data-id="h_coxis" d="M602,402 L618,402 L615,422 L605,422 Z"/>
+  <!-- Escápula (omóplato) -->
+  <g data-id="h_escapula">
+    <path class="parte" data-id="h_escapula" d="M548,205 Q535,235 545,275 L585,265 L590,210 Z"/>
+    <path class="parte" data-id="h_escapula" d="M672,205 Q685,235 675,275 L635,265 L630,210 Z"/>
+  </g>
+  <!-- Húmero (hueso del brazo superior) -->
+  <g data-id="h_humero">
+    <rect class="parte" data-id="h_humero" x="503" y="220" width="10" height="135" rx="3"/>
+    <rect class="parte" data-id="h_humero" x="707" y="220" width="10" height="135" rx="3"/>
+  </g>
+  <!-- Cúbito -->
+  <g data-id="h_cubito">
+    <rect class="parte" data-id="h_cubito" x="492" y="365" width="8" height="115" rx="3"/>
+    <rect class="parte" data-id="h_cubito" x="720" y="365" width="8" height="115" rx="3"/>
+  </g>
+  <!-- Radio -->
+  <g data-id="h_radio">
+    <rect class="parte" data-id="h_radio" x="505" y="365" width="8" height="115" rx="3"/>
+    <rect class="parte" data-id="h_radio" x="707" y="365" width="8" height="115" rx="3"/>
+  </g>
+  <!-- Fémur -->
+  <g data-id="h_femur">
+    <rect class="parte" data-id="h_femur" x="575" y="535" width="13" height="170" rx="4"/>
+    <rect class="parte" data-id="h_femur" x="632" y="535" width="13" height="170" rx="4"/>
+  </g>
+  <!-- Tibia -->
+  <g data-id="h_tibia">
+    <rect class="parte" data-id="h_tibia" x="575" y="730" width="12" height="175" rx="3"/>
+    <rect class="parte" data-id="h_tibia" x="633" y="730" width="12" height="175" rx="3"/>
+  </g>
+  <!-- Peroné -->
+  <g data-id="h_perone">
+    <rect class="parte" data-id="h_perone" x="563" y="730" width="8" height="175" rx="3"/>
+    <rect class="parte" data-id="h_perone" x="649" y="730" width="8" height="175" rx="3"/>
+  </g>
+  <!-- Calcáneo (talón) -->
+  <g data-id="h_calcaneo">
+    <path class="parte" data-id="h_calcaneo" d="M555,925 L580,925 L582,950 L552,950 Z"/>
+    <path class="parte" data-id="h_calcaneo" d="M640,925 L665,925 L668,950 L638,950 Z"/>
+  </g>
+</svg>
+</template>
+
+<script>
+'use strict';
+
+// ============================================================
+//  DATOS
+// ============================================================
+const MUSCULOS = [
+  { id:'m_frontal', nombre:'frontal', region:'cabeza' },
+  { id:'m_orbicular_parpados', nombre:'orbicular de los párpados', region:'cabeza' },
+  { id:'m_orbicular_labios', nombre:'orbicular de los labios', region:'cabeza' },
+  { id:'m_temporal', nombre:'temporal', region:'cabeza' },
+  { id:'m_masetero', nombre:'masetero', region:'cabeza' },
+  { id:'m_esternocleidomastoideo', nombre:'esternocleidomastoideo', region:'cabeza' },
+  { id:'m_pectoral', nombre:'pectoral', region:'tronco' },
+  { id:'m_deltoides', nombre:'deltoides', region:'tronco' },
+  { id:'m_biceps', nombre:'bíceps', region:'tronco' },
+  { id:'m_serrato', nombre:'serrato', region:'tronco' },
+  { id:'m_oblicuo_abdominal', nombre:'oblicuo abdominal', region:'tronco' },
+  { id:'m_recto_abdominal', nombre:'recto abdominal', region:'tronco' },
+  { id:'m_flexores_dedos', nombre:'flexores de los dedos', region:'tronco' },
+  { id:'m_aductor', nombre:'aductor', region:'piernas' },
+  { id:'m_cuadriceps', nombre:'cuádriceps', region:'piernas' },
+  { id:'m_sartorio', nombre:'sartorio', region:'piernas' },
+  { id:'m_tibial_anterior', nombre:'tibial anterior', region:'piernas' },
+  { id:'m_trapecio', nombre:'trapecio', region:'tronco' },
+  { id:'m_dorsal', nombre:'dorsal', region:'tronco' },
+  { id:'m_triceps', nombre:'tríceps', region:'tronco' },
+  { id:'m_extensores_dedos', nombre:'extensores de los dedos', region:'tronco' },
+  { id:'m_gluteo', nombre:'glúteo', region:'piernas' },
+  { id:'m_biceps_femoral', nombre:'bíceps femoral', region:'piernas' },
+  { id:'m_semitendinoso', nombre:'semitendinoso', region:'piernas' },
+  { id:'m_gemelo_externo', nombre:'gemelo externo', region:'piernas' },
+  { id:'m_gemelo_interno', nombre:'gemelo interno', region:'piernas' },
+];
+
+const HUESOS = [
+  { id:'h_craneo', nombre:'cráneo', region:'cabeza' },
+  { id:'h_frontal', nombre:'frontal', region:'cabeza' },
+  { id:'h_parietal', nombre:'parietal', region:'cabeza' },
+  { id:'h_temporal', nombre:'temporal', region:'cabeza' },
+  { id:'h_malar', nombre:'malar', region:'cabeza' },
+  { id:'h_maxilar_superior', nombre:'maxilar superior', region:'cabeza' },
+  { id:'h_maxilar_inferior', nombre:'maxilar inferior', region:'cabeza' },
+  { id:'h_clavicula', nombre:'clavícula', region:'tronco' },
+  { id:'h_costillas', nombre:'costillas', region:'tronco' },
+  { id:'h_esternon', nombre:'esternón', region:'tronco' },
+  { id:'h_columna_vertebral', nombre:'columna vertebral', region:'tronco' },
+  { id:'h_metacarpo', nombre:'metacarpo', region:'tronco' },
+  { id:'h_carpo', nombre:'carpo', region:'tronco' },
+  { id:'h_falanges_mano', nombre:'falanges (mano)', region:'tronco' },
+  { id:'h_pelvis', nombre:'pelvis', region:'piernas' },
+  { id:'h_rotula', nombre:'rótula', region:'piernas' },
+  { id:'h_tarso', nombre:'tarso', region:'piernas' },
+  { id:'h_metatarso', nombre:'metatarso', region:'piernas' },
+  { id:'h_falanges_pie', nombre:'falanges (pie)', region:'piernas' },
+  { id:'h_occipital', nombre:'occipital', region:'cabeza' },
+  { id:'h_escapula', nombre:'escápula', region:'tronco' },
+  { id:'h_humero', nombre:'húmero', region:'tronco' },
+  { id:'h_cubito', nombre:'cúbito', region:'tronco' },
+  { id:'h_radio', nombre:'radio', region:'tronco' },
+  { id:'h_vertebras_cervicales', nombre:'vértebras cervicales', region:'tronco' },
+  { id:'h_vertebras_dorsales', nombre:'vértebras dorsales', region:'tronco' },
+  { id:'h_vertebras_lumbares', nombre:'vértebras lumbares', region:'tronco' },
+  { id:'h_sacro', nombre:'sacro', region:'tronco' },
+  { id:'h_coxis', nombre:'cóxis', region:'tronco' },
+  { id:'h_femur', nombre:'fémur', region:'piernas' },
+  { id:'h_tibia', nombre:'tibia', region:'piernas' },
+  { id:'h_perone', nombre:'peroné', region:'piernas' },
+  { id:'h_calcaneo', nombre:'calcáneo', region:'piernas' },
+];
+
+// Para enfocar el SVG en la región elegida cambiamos su viewBox
+const VIEWBOX_REGION = {
+  cabeza:  '130 5 550 200',
+  tronco:  '60 165 720 380',
+  piernas: '120 455 540 525',
+  all:     '0 0 820 1000',
+};
+
+const LS_KEY_RANKING = 'cuerpoHumano.ranking.v1';
+const LS_KEY_JUGADOR = 'cuerpoHumano.jugador';
+
+// ============================================================
+//  ESTADO
+// ============================================================
+const seleccion = { sistema:null, modo:null, cantidad:null };
+let partida = null;
+let rafId = null;
+
+// ============================================================
+//  UTILIDADES
+// ============================================================
+function $(sel, ctx=document){ return ctx.querySelector(sel); }
+function $$(sel, ctx=document){ return Array.from(ctx.querySelectorAll(sel)); }
+
+function barajar(arr){
+  const a = arr.slice();
+  for(let i=a.length-1; i>0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function formatearTiempo(ms){
+  const totalCs = Math.floor(ms/10);
+  const min = Math.floor(totalCs/6000);
+  const seg = Math.floor((totalCs%6000)/100);
+  const cs = totalCs%100;
+  return `${String(min).padStart(2,'0')}:${String(seg).padStart(2,'0')}.${String(cs).padStart(2,'0')}`;
+}
+
+function formatearFecha(iso){
+  const d = new Date(iso);
+  return d.toLocaleString('es-ES', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+
+function nombreSistema(s){ return s === 'musculos' ? 'Músculos' : 'Huesos'; }
+function nombreModo(m){
+  if(m === 'nombre-clic') return 'Nombre → señalar';
+  if(m === 'iluminado-nombre') return 'Iluminado → nombre';
+  return 'Práctica';
+}
+function nombreCantidad(c){
+  if(c === 'all') return 'Todo el cuerpo';
+  if(c === 'cabeza') return 'Cabeza';
+  if(c === 'tronco') return 'Tronco';
+  if(c === 'piernas') return 'Piernas';
+  return c; // valores antiguos (p.ej. 5, 10, 20)
+}
+
+// ============================================================
+//  NAVEGACIÓN ENTRE PANTALLAS
+// ============================================================
+function mostrarPantalla(id){
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  $('#screen-'+id).classList.add('active');
+  if(id === 'ranking') renderRanking();
+  if(id === 'menu') restaurarSeleccionUI();
+  window.scrollTo(0, 0);
+}
+
+// ============================================================
+//  MENÚ
+// ============================================================
+function inicializarMenu(){
+  // Cargar nombre guardado
+  const jugadorGuardado = localStorage.getItem(LS_KEY_JUGADOR);
+  if(jugadorGuardado) $('#input-jugador').value = jugadorGuardado;
+
+  // Botones de opciones (sistema, modo, cantidad)
+  const grupos = [
+    { sel:'#opc-sistema', clave:'sistema' },
+    { sel:'#opc-modo',    clave:'modo' },
+    { sel:'#opc-cantidad',clave:'cantidad' },
+  ];
+  for(const g of grupos){
+    $$(`${g.sel} button`).forEach(b => {
+      b.addEventListener('click', () => {
+        $$(`${g.sel} button`).forEach(x => x.classList.remove('seleccionada'));
+        b.classList.add('seleccionada');
+        seleccion[g.clave] = b.dataset.valor;
+        actualizarBotonEmpezar();
+      });
+    });
+  }
+
+  $('#input-jugador').addEventListener('input', () => {
+    localStorage.setItem(LS_KEY_JUGADOR, $('#input-jugador').value.trim());
+    actualizarBotonEmpezar();
+  });
+
+  $('#btn-empezar').addEventListener('click', () => {
+    const jugador = $('#input-jugador').value.trim() || 'Anónimo';
+    iniciarPartida(seleccion.sistema, seleccion.modo, seleccion.cantidad, jugador);
+  });
+}
+
+function actualizarBotonEmpezar(){
+  const jugador = $('#input-jugador').value.trim();
+  const listo = seleccion.sistema && seleccion.modo && seleccion.cantidad && jugador.length > 0;
+  $('#btn-empezar').disabled = !listo;
+}
+
+function restaurarSeleccionUI(){
+  // Reaplicar la clase .seleccionada a los botones según selección actual
+  const mapeo = { sistema:'#opc-sistema', modo:'#opc-modo', cantidad:'#opc-cantidad' };
+  for(const k in mapeo){
+    $$(`${mapeo[k]} button`).forEach(b => {
+      b.classList.toggle('seleccionada', b.dataset.valor === seleccion[k]);
+    });
+  }
+  actualizarBotonEmpezar();
+}
+
+// ============================================================
+//  PARTIDA
+// ============================================================
+function iniciarPartida(sistema, modo, cantidadStr, jugador){
+  const poolCompleto = sistema === 'musculos' ? MUSCULOS : HUESOS;
+  const filtrados = cantidadStr === 'all' ? poolCompleto : poolCompleto.filter(p => p.region === cantidadStr);
+
+  partida = {
+    sistema, modo, cantidadStr, jugador,
+    pool: filtrados,
+    pendientes: barajar(filtrados),
+    indice:0,
+    aciertos:0, fallos:0,
+    t0: performance.now(),
+    tFin: null,
+    abandonada: false,
+    esperandoRespuesta: false,
+  };
+
+  // Cargar SVG correspondiente
+  const tpl = $('#tpl-' + sistema);
+  $('#svg-wrap').innerHTML = '';
+  $('#svg-wrap').appendChild(tpl.content.cloneNode(true));
+
+  // Wiring del click delegado en el SVG
+  const svg = $('#svg-wrap svg');
+  svg.setAttribute('viewBox', VIEWBOX_REGION[cantidadStr] || VIEWBOX_REGION.all);
+  svg.addEventListener('click', manejarClicSVG);
+
+  // Atenuar las partes que NO pertenecen a la región seleccionada
+  const idsEnRegion = new Set(filtrados.map(p => p.id));
+  $$('.parte', svg).forEach(p => {
+    if(!idsEnRegion.has(p.dataset.id)) p.classList.add('fuera-region');
+  });
+
+  // Reset UI común
+  $('#opciones-respuesta').classList.remove('lista-explorar');
+  $('#opciones-respuesta').innerHTML = '';
+
+  if(modo === 'explorar'){
+    // Sin cronómetro ni progreso, lista interactiva
+    $('#cronometro').classList.add('oculto');
+    $('#progreso').classList.add('oculto');
+    $('#btn-abandonar').textContent = '🏠 Volver al menú';
+    $('#instruccion').textContent = 'Pincha en un nombre o en el dibujo para localizarlo:';
+    $('#nombre-actual').textContent = '—';
+    $('#feedback').textContent = '';
+    $('#feedback').className = 'feedback';
+    renderListaExplorar(filtrados);
+    mostrarPantalla('game');
+    return;
+  }
+
+  // Modos con preguntas
+  $('#progreso').classList.remove('oculto');
+  $('#btn-abandonar').textContent = '✕ Abandonar';
+  $('#cronometro').classList.toggle('oculto', modo === 'practica');
+
+  mostrarPantalla('game');
+  if(modo !== 'practica') arrancarCronometro();
+  siguientePregunta();
+}
+
+function renderListaExplorar(items){
+  const cont = $('#opciones-respuesta');
+  cont.innerHTML = '';
+  cont.classList.add('lista-explorar');
+  const ordenados = items.slice().sort((a,b) => a.nombre.localeCompare(b.nombre, 'es'));
+  for(const it of ordenados){
+    const btn = document.createElement('button');
+    btn.textContent = it.nombre;
+    btn.dataset.id = it.id;
+    btn.addEventListener('click', () => {
+      iluminarParteUnica(it.id);
+      $('#nombre-actual').textContent = it.nombre;
+      $$('#opciones-respuesta button').forEach(b => b.classList.remove('seleccionada'));
+      btn.classList.add('seleccionada');
+    });
+    cont.appendChild(btn);
+  }
+}
+
+function iluminarParteUnica(id){
+  $$('.parte', $('#svg-wrap')).forEach(p => p.classList.remove('iluminada','correcta','incorrecta'));
+  $$(`.parte[data-id="${id}"]`, $('#svg-wrap')).forEach(p => p.classList.add('iluminada'));
+}
+
+function arrancarCronometro(){
+  const tick = () => {
+    if(!partida || partida.tFin) return;
+    const ms = performance.now() - partida.t0;
+    $('#cronometro').textContent = formatearTiempo(ms);
+    rafId = requestAnimationFrame(tick);
+  };
+  rafId = requestAnimationFrame(tick);
+}
+
+function pararCronometro(){
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+}
+
+function siguientePregunta(){
+  if(!partida) return;
+  $('#feedback').textContent = '';
+  $('#feedback').className = 'feedback';
+
+  // Limpiar cualquier resaltado
+  $$('.parte', $('#svg-wrap')).forEach(p => {
+    p.classList.remove('iluminada','correcta','incorrecta','deshabilitada');
+  });
+
+  if(partida.indice >= partida.pendientes.length){
+    terminarPartida();
+    return;
+  }
+
+  const actual = partida.pendientes[partida.indice];
+  partida.actual = actual;
+  partida.esperandoRespuesta = true;
+
+  $('#progreso').textContent = `${partida.indice+1} / ${partida.pendientes.length}`;
+
+  if(partida.modo === 'iluminado-nombre'){
+    // Iluminar la zona y mostrar opciones múltiples
+    iluminarPartes(actual.id);
+    $('#instruccion').textContent = '¿Cómo se llama la zona iluminada?';
+    $('#nombre-actual').textContent = '';
+    renderOpcionesMultiples(actual);
+  } else {
+    // Modo nombre-clic o práctica (se trata igual: enseñar nombre, esperar clic)
+    $('#instruccion').textContent = 'Pincha en el dibujo:';
+    $('#nombre-actual').textContent = actual.nombre;
+    $('#opciones-respuesta').innerHTML = '';
+  }
+}
+
+function renderOpcionesMultiples(actual){
+  const cont = $('#opciones-respuesta');
+  cont.innerHTML = '';
+  // 3 distractores aleatorios del mismo pool
+  const otros = barajar(partida.pool.filter(x => x.id !== actual.id)).slice(0, 3);
+  const opciones = barajar([actual, ...otros]);
+  for(const op of opciones){
+    const btn = document.createElement('button');
+    btn.textContent = op.nombre;
+    btn.dataset.id = op.id;
+    btn.addEventListener('click', () => manejarOpcion(op.id, btn));
+    cont.appendChild(btn);
+  }
+}
+
+function iluminarPartes(id){
+  $$(`.parte[data-id="${id}"]`, $('#svg-wrap')).forEach(p => p.classList.add('iluminada'));
+}
+
+function partesPorId(id){
+  return $$(`.parte[data-id="${id}"]`, $('#svg-wrap'));
+}
+
+function manejarClicSVG(e){
+  if(!partida) return;
+  const obj = e.target.closest('.parte');
+  if(!obj) return;
+  const idClicado = obj.dataset.id;
+
+  // Modo explorar: simplemente iluminar y mostrar el nombre
+  if(partida.modo === 'explorar'){
+    const item = partida.pool.find(x => x.id === idClicado);
+    if(!item) return;
+    iluminarParteUnica(idClicado);
+    $('#nombre-actual').textContent = item.nombre;
+    $$('#opciones-respuesta button').forEach(b => {
+      b.classList.toggle('seleccionada', b.dataset.id === idClicado);
+    });
+    // Hacer scroll al botón seleccionado si está fuera de vista
+    const btnSel = $('#opciones-respuesta button.seleccionada');
+    if(btnSel) btnSel.scrollIntoView({block:'nearest', behavior:'smooth'});
+    return;
+  }
+
+  if(!partida.esperandoRespuesta) return;
+  // En iluminado-nombre el clic en el SVG no es la respuesta (lo es el botón)
+  if(partida.modo === 'iluminado-nombre') return;
+  procesarRespuesta(idClicado);
+}
+
+function manejarOpcion(idElegido, btn){
+  if(!partida || !partida.esperandoRespuesta) return;
+  procesarRespuesta(idElegido, btn);
+}
+
+function procesarRespuesta(idDado, btnOrigen=null){
+  const actual = partida.actual;
+  const acierto = idDado === actual.id;
+  partida.esperandoRespuesta = false;
+
+  if(acierto){
+    partida.aciertos++;
+    partesPorId(actual.id).forEach(p => p.classList.add('correcta','deshabilitada'));
+    if(btnOrigen) btnOrigen.classList.add('correcta');
+    $('#feedback').textContent = '¡Correcto!';
+    $('#feedback').className = 'feedback acierto';
+  } else {
+    partida.fallos++;
+    partesPorId(idDado).forEach(p => p.classList.add('incorrecta','deshabilitada'));
+    if(btnOrigen) btnOrigen.classList.add('incorrecta');
+    const correcto = partida.pool.find(x => x.id === actual.id);
+    $('#feedback').innerHTML = `Era <strong>${correcto.nombre}</strong>`;
+    $('#feedback').className = 'feedback fallo';
+    // Siempre mostrar la respuesta correcta en verde cuando se falla
+    partesPorId(actual.id).forEach(p => p.classList.add('correcta'));
+    // En modo iluminado→nombre, además marcar el botón correcto en verde
+    if(partida.modo === 'iluminado-nombre'){
+      $$('#opciones-respuesta button').forEach(b => {
+        b.disabled = true;
+        if(b.dataset.id === actual.id) b.classList.add('correcta');
+      });
+    }
+  }
+
+  // Tiempo entre preguntas (más largo si fallo, para ver la respuesta correcta)
+  const espera = acierto ? (partida.modo === 'practica' ? 800 : 550) : 1700;
+  setTimeout(() => {
+    partida.indice++;
+    siguientePregunta();
+  }, espera);
+}
+
+function terminarPartida(){
+  if(!partida) return;
+  partida.tFin = partida.modo === 'practica' ? null : (performance.now() - partida.t0);
+  pararCronometro();
+
+  $('#titulo-fin').textContent = partida.abandonada ? 'Partida abandonada' : '¡Has terminado!';
+  $('#tiempo-final').textContent = partida.tFin ? formatearTiempo(partida.tFin) : '— sin cronómetro —';
+  const total = partida.aciertos + partida.fallos;
+  $('#stats-final').innerHTML = `Aciertos: <strong>${partida.aciertos}</strong> / ${total} &nbsp; · &nbsp; Fallos: <strong>${partida.fallos}</strong>`;
+
+  // Resetear botón guardar para que la 2ª, 3ª... partida también pueda guardarse
+  $('#btn-guardar-ranking').disabled = false;
+  $('#btn-guardar-ranking').textContent = '💾 Guardar en ranking';
+
+  // Mostrar/ocultar botón ranking
+  const puedeGuardar = !partida.abandonada && partida.modo !== 'practica' && partida.tFin && partida.aciertos > 0;
+  $('#btn-guardar-ranking').style.display = puedeGuardar ? '' : 'none';
+
+  mostrarPantalla('end');
+}
+
+function abandonarPartida(){
+  if(!partida) return;
+  partida.abandonada = true;
+  terminarPartida();
+}
+
+// ============================================================
+//  PANTALLA FIN
+// ============================================================
+function inicializarPantallaFin(){
+  $('#btn-guardar-ranking').addEventListener('click', () => {
+    if(!partida) return;
+    guardarEnRanking(partida);
+    $('#btn-guardar-ranking').textContent = '✓ Guardado';
+    $('#btn-guardar-ranking').disabled = true;
+    setTimeout(() => { mostrarPantalla('ranking'); }, 600);
+  });
+  $('#btn-otra-vez').addEventListener('click', () => {
+    if(!partida) return;
+    iniciarPartida(partida.sistema, partida.modo, partida.cantidadStr, partida.jugador);
+  });
+  $('#btn-volver-menu').addEventListener('click', () => {
+    partida = null;
+    $('#btn-guardar-ranking').disabled = false;
+    $('#btn-guardar-ranking').textContent = '💾 Guardar en ranking';
+    mostrarPantalla('menu');
+  });
+}
+
+// ============================================================
+//  RANKING
+// ============================================================
+function leerRanking(){
+  try{
+    const raw = localStorage.getItem(LS_KEY_RANKING);
+    if(!raw) return [];
+    return JSON.parse(raw);
+  } catch(e){
+    console.error('Ranking corrupto', e);
+    return [];
+  }
+}
+
+function escribirRanking(arr){
+  localStorage.setItem(LS_KEY_RANKING, JSON.stringify(arr));
+}
+
+function guardarEnRanking(p){
+  const entrada = {
+    jugador: p.jugador,
+    sistema: p.sistema,
+    modo: p.modo,
+    cantidad: p.cantidadStr,
+    tiempoMs: Math.round(p.tFin),
+    aciertos: p.aciertos,
+    total: p.aciertos + p.fallos,
+    fecha: new Date().toISOString(),
+  };
+  const ranking = leerRanking();
+  ranking.push(entrada);
+  escribirRanking(ranking);
+}
+
+function renderRanking(){
+  const ranking = leerRanking();
+  const fs = $('#filtro-sistema').value;
+  const fm = $('#filtro-modo').value;
+  const fc = $('#filtro-cantidad').value;
+
+  let filtrado = ranking.slice();
+  if(fs !== 'todos') filtrado = filtrado.filter(r => r.sistema === fs);
+  if(fm !== 'todos') filtrado = filtrado.filter(r => r.modo === fm);
+  if(fc !== 'todos') filtrado = filtrado.filter(r => String(r.cantidad) === fc);
+
+  filtrado.sort((a,b) => a.tiempoMs - b.tiempoMs);
+
+  const tbody = $('#tbody-ranking');
+  if(filtrado.length === 0){
+    tbody.innerHTML = `<tr><td colspan="8" class="vacio">No hay partidas guardadas con esos filtros.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtrado.map((r, i) => `
+    <tr class="posicion-${i+1}">
+      <td>${i+1}</td>
+      <td>${escapar(r.jugador)}</td>
+      <td>${nombreSistema(r.sistema)}</td>
+      <td>${nombreModo(r.modo)}</td>
+      <td>${nombreCantidad(r.cantidad)}</td>
+      <td><strong>${formatearTiempo(r.tiempoMs)}</strong></td>
+      <td>${r.aciertos}/${r.total}</td>
+      <td>${formatearFecha(r.fecha)}</td>
+    </tr>
+  `).join('');
+}
+
+function escapar(s){
+  return String(s).replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+
+function exportarRanking(){
+  const ranking = leerRanking();
+  if(ranking.length === 0){
+    alert('No hay nada en el ranking todavía.');
+    return;
+  }
+  const blob = new Blob([JSON.stringify(ranking, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ranking-cuerpo-humano-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function importarRanking(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const datos = JSON.parse(e.target.result);
+      if(!Array.isArray(datos)) throw new Error('No es un array');
+      // Validar entradas mínimamente
+      const validas = datos.filter(d =>
+        d && typeof d.jugador === 'string' && typeof d.tiempoMs === 'number'
+        && typeof d.sistema === 'string' && typeof d.modo === 'string'
+      );
+      const actual = leerRanking();
+      // Deduplicar por (jugador, fecha, tiempoMs)
+      const clave = r => `${r.jugador}|${r.fecha}|${r.tiempoMs}`;
+      const setActual = new Set(actual.map(clave));
+      const nuevos = validas.filter(r => !setActual.has(clave(r)));
+      const fusionado = actual.concat(nuevos);
+      escribirRanking(fusionado);
+      renderRanking();
+      alert(`Importadas ${nuevos.length} entradas nuevas (de ${validas.length} válidas).`);
+    } catch(err){
+      alert('Error al importar: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function inicializarRanking(){
+  $('#filtro-sistema').addEventListener('change', renderRanking);
+  $('#filtro-modo').addEventListener('change', renderRanking);
+  $('#filtro-cantidad').addEventListener('change', renderRanking);
+  $('#btn-exportar').addEventListener('click', exportarRanking);
+  $('#btn-importar').addEventListener('click', () => $('#file-importar').click());
+  $('#file-importar').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if(f) importarRanking(f);
+    e.target.value = '';
+  });
+  $('#btn-borrar-ranking').addEventListener('click', () => {
+    if(confirm('¿Seguro que quieres borrar todo el ranking? Esto no se puede deshacer.')){
+      localStorage.removeItem(LS_KEY_RANKING);
+      renderRanking();
+    }
+  });
+}
+
+// ============================================================
+//  HEADER NAV
+// ============================================================
+function inicializarHeader(){
+  $$('header nav button').forEach(b => {
+    b.addEventListener('click', () => mostrarPantalla(b.dataset.ir));
+  });
+  $('#btn-abandonar').addEventListener('click', () => {
+    if(!partida) return;
+    if(partida.modo === 'explorar'){
+      partida = null;
+      pararCronometro();
+      mostrarPantalla('menu');
+      return;
+    }
+    if(confirm('¿Seguro que quieres abandonar la partida?')){
+      abandonarPartida();
+    }
+  });
+}
+
+// ============================================================
+//  ARRANQUE
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  inicializarHeader();
+  inicializarMenu();
+  inicializarPantallaFin();
+  inicializarRanking();
+});
+
+</script>
+</body>
+</html>
